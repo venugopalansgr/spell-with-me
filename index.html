@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spell With Me: Daily Challenge</title>
+    <style>
+        :root { --correct: #6aaa64; --present: #c9b458; --absent: #787c7e; --bg: #ffffff; --text: #2c3e50; --border: #d3d6da; }
+        
+        body { font-family: 'Segoe UI', sans-serif; background-color: var(--bg); color: var(--text); display: flex; flex-direction: column; align-items: center; padding: 20px; margin: 0; }
+        .container { width: 100%; max-width: 450px; text-align: center; }
+        
+        /* Instructions Section */
+        .instructions { background: #f8f9fa; padding: 15px; border-radius: 10px; font-size: 0.9rem; text-align: left; margin-bottom: 20px; border: 1px solid #eee; line-height: 1.4; }
+        .instructions h3 { margin-top: 0; font-size: 1rem; color: #1a252f; }
+        
+        h1 { letter-spacing: 2px; font-weight: 300; border-bottom: 1px solid #eee; padding-bottom: 10px; margin: 0 0 20px 0; }
+        
+        .action-btns { margin-bottom: 20px; display: flex; justify-content: center; gap: 15px; }
+        button { padding: 12px 24px; border: 1px solid var(--border); border-radius: 25px; background: white; cursor: pointer; font-weight: bold; transition: 0.2s; }
+        button:hover { background: #f0f0f0; }
+        .btn-main { background: #2c3e50; color: white; border: none; }
+        .btn-main:hover { background: #1a252f; }
+
+        /* Multi-Row Display */
+        .board { display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; }
+        .row { font-family: monospace; font-size: 1.4rem; letter-spacing: 4px; height: 30px; display: flex; justify-content: center; align-items: center; font-weight: bold; }
+        
+        /* Guess Styling */
+        .char-correct { color: var(--correct); }
+        .char-present { color: var(--present); }
+        .char-absent { color: var(--absent); }
+        .active-row { color: var(--text); border: 1px solid #eee; border-radius: 5px; background: #fffcf0; }
+
+        input { width: 100%; padding: 14px; font-size: 1.2rem; text-align: center; text-transform: uppercase; border: 2px solid #eee; border-radius: 12px; outline: none; box-sizing: border-box; }
+        #msg { margin-top: 15px; font-size: 0.95rem; color: #7f8c8d; min-height: 40px; }
+        .footer { margin-top: 30px; font-size: 0.8rem; color: #bdc3c7; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>HEAR & SPELL</h1>
+
+    <div class="instructions">
+        <h3>How to Play</h3>
+        1. Click <b>Listen</b> to hear the word of the day.<br>
+        2. Type your guess and hit <b>Enter</b>.<br>
+        3. <span style="color: var(--correct)">Green</span> letters are correct. <span style="color: var(--present)">Yellow</span> are in the word but wrong spot.
+    </div>
+
+    <div class="action-btns">
+        <button id="listen-btn" class="btn-main" onclick="speak()">🔊 Listen</button>
+        <button id="hint-btn" onclick="showHint()">💡 Meaning</button>
+    </div>
+
+    <div id="board" class="board">
+        </div>
+
+    <input type="text" id="guess-input" placeholder="Type here..." autocomplete="off">
+    <div id="msg"></div>
+</div>
+
+<div class="footer">New puzzle every 24 hours.</div>
+
+<script>
+    const encodedWords = "QUJBTkRPTkVELFNBVElTRlksV09OREVSRlVMLEFEVkVOVFVSRSxIQVJNR05ZLEhPU1BJVEFMLENVUklPU0lUWSxQS0VOT01FTk9OLFBTWUNIT0xPR1ksU1lNUEhPTlksSE9TUElUQUxJVFksQkVBVVRJRlVMLEFEVkVOVFVSRyxERVNUSU5BVElPTixBTVVTRU1FTlQsQUJJTElUWSxBQlNPTFVURSxBQ0FERU1JQyxBQ0NFUFRBTkNFLFBDQ0lERU5ULEFDQ09NUEFOWSxBQ0NVUkFURSxBQ0hJRVZFTUVOVCxBRERJVElPTkFMLEFESlVTVE1FTlQsQURWT0NBVEUsQUZGRUNUSU9OLEFHUkVFTUVOVCxBVE1PU1BIRVJFLEFMSUFOQ0UsQUxMSUFOQ0UsQUxQSEFCRVQsQU1CSVRJT04sQU1CVUxBTkNFLFBPUEVBUkFOQ0UsQVBQT0lOVE1FTlQsQVBQUkVDSUFURSxBUkNISVRFQ1RVUkUsQVJHVU1FTlQsQVJSQU5HRU1FTlQsQVJUSUZJQ0lBTCxBU1NJU1RBTkNFLEFTU09DSUFURSxBVE1PU1BIRVJFLEFUVEVOVElPTixBVFRJVVRERSxBVFRSQUNUSVZFLEFVRElFTkNFLEFVVEhPUklUWSxBVVRPTUFUSUMsQVZBSUxBQkxFLEFXQVJFTkVTUyxCRUFVVElGVUwsQkVIQVZJT1IsQkVORUZJQ0lBTCxCT1VOREFSWSxDQUxFTkRBUixDQU5ESURBVEUsQ0FQQUNJVFksQ0VMRUJSQVRFLENFTlRVUlksQ0hBTVBJT05TSElQLUNIQVJBQ1RFUixDSEVNSUNBTCxDSE9DT0xBVEUsQ0lHQVJFVFRFLENJUkNVTVNUQU5DRSxDT0xMRUNUSU9OLENPTUJJTkFUSU9OLENPTUZPUlRBQkxFLENPTU1BTkRFUixDT01NSVNTSU9OLENPTU1JVE1FTlQsQ09NTVVOSUNBVEUsQ09NTVVOSVRZLENPTVBBTklPTixDT01QQVJJU09OLENPTVBFVElUSU9OLENPTVBMQUlOVCxDT01QTElDQVRFRCxDT01QT05FTlQsQ09OQ0VOVFJBVEUsQ09OQ0xVU0lPTixDT05ESVRJT04sQ09ORklERU5DRSxDT05GSVJNQVRJT04sQ09OTkVDVElPTixDT1VSQUdFT1VT";
+
+    let targetWord = "";
+    let definition = "";
+    let currentAttempt = 0;
+    const maxAttempts = 6;
+
+    function initGame() {
+        const decoded = atob(encodedWords).split(',');
+        const now = new Date();
+        const seed = now.getFullYear() + now.getMonth() + now.getDate();
+        targetWord = decoded[seed % decoded.length].toUpperCase();
+        
+        const board = document.getElementById('board');
+        for (let i = 0; i < maxAttempts; i++) {
+            const row = document.createElement('div');
+            row.id = `row-${i}`;
+            row.className = 'row';
+            row.innerText = "_ ".repeat(targetWord.length);
+            board.appendChild(row);
+        }
+        
+        fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${targetWord}`)
+            .then(res => res.json())
+            .then(data => { definition = data[0].meanings[0].definitions[0].definition; })
+            .catch(() => { definition = "Definition unavailable."; });
+    }
+
+    function speak() {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(targetWord);
+        utter.rate = 0.8;
+        window.speechSynthesis.speak(utter);
+    }
+
+    function showHint() {
+        document.getElementById('msg').innerText = "Hint: " + (definition || "Loading...");
+    }
+
+    const input = document.getElementById('guess-input');
+    input.addEventListener('input', (e) => {
+        if (currentAttempt >= maxAttempts) return;
+        const val = e.target.value.toUpperCase();
+        const row = document.getElementById(`row-${currentAttempt}`);
+        // Visual feedback as user types
+        let display = val.split('').join(' ');
+        let remaining = targetWord.length - val.length;
+        if (remaining > 0) display += " _".repeat(remaining);
+        row.innerText = display;
+    });
+
+    input.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+            const guess = e.target.value.toUpperCase().trim();
+            if (guess.length !== targetWord.length) return;
+            
+            submitGuess(guess);
+            e.target.value = "";
+        }
+    });
+
+    function submitGuess(guess) {
+        const row = document.getElementById(`row-${currentAttempt}`);
+        row.innerHTML = ""; // Clear the text to add spans
+
+        for (let i = 0; i < guess.length; i++) {
+            const span = document.createElement('span');
+            span.innerText = guess[i] + " ";
+            if (guess[i] === targetWord[i]) span.className = 'char-correct';
+            else if (targetWord.includes(guess[i])) span.className = 'char-present';
+            else span.className = 'char-absent';
+            row.appendChild(span);
+        }
+
+        if (guess === targetWord) {
+            document.getElementById('msg').innerText = "🎉 Brilliant! You got it!";
+            input.disabled = true;
+        } else {
+            currentAttempt++;
+            if (currentAttempt >= maxAttempts) {
+                document.getElementById('msg').innerText = "Game Over. The word was: " + targetWord;
+                input.disabled = true;
+            }
+        }
+    }
+
+    initGame();
+</script>
+</body>
+</html>
